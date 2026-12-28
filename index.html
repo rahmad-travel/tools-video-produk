@@ -13,10 +13,25 @@ button,.btn{display:block;width:100%;text-align:center;padding:14px;border:0;bor
 #previewBox{display:none;margin-top:12px;text-align:center}#preview{width:min(320px,80vw);aspect-ratio:9/16;object-fit:cover;border-radius:16px;border:3px solid #f97316}
 .note{background:#172554;border:1px solid #2563eb;padding:12px;border-radius:12px;line-height:1.5;color:#dbeafe}.small{font-size:13px;color:#cbd5e1;line-height:1.5}
 .step{font-size:17px;line-height:1.55}.badge{display:inline-block;background:#14532d;color:#bbf7d0;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.kreditGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.kreditGrid{grid-template-columns:1fr}}
+.kredit{background:#0f172a;border:1px solid #475569;border-radius:14px;padding:14px}.kredit h3{margin:0 0 6px;font-size:18px}
+.kredit .sisa{font-size:34px;font-weight:900;line-height:1.1;margin:8px 0}.kredit .satuan{font-size:14px;color:#cbd5e1;font-weight:700}
+.statusAda{background:#14532d;color:#bbf7d0}.statusHabis{background:#7f1d1d;color:#fecaca}.statusTipis{background:#713f12;color:#fde68a}.statusBelum{background:#334155;color:#e2e8f0}
+.kbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.kbtns button,.kbtns .btn{padding:11px 6px;font-size:14px;margin:6px 0}
+.kredit input{text-align:center;font-size:20px;font-weight:800;padding:10px}.updated{font-size:12px;color:#94a3b8;margin-top:6px}
 </style></head><body><div class="wrap">
 <h1>🎬 Tools Video Produk ER</h1>
 <p class="sub">Tinggal upload foto produk. Resep tetap: <b>9:16, TANPA teks di video</b>, cuma suara bicara keunggulan produk Bahasa Indonesia.</p>
 <div class="note"><b>Jujur:</b> halaman ini tidak bisa generate video sendiri tanpa akun/API berbayar. Tugasnya menyiapkan foto 9:16 + prompt + naskah suara siap salin, lalu membuka Gemini / Flow / Grok / AI lain. Di sana Tuan login sendiri, upload foto, tempel prompt, generate. Kuota gratis tiap AI bisa berubah / habis.</div>
+
+<div class="card" id="kreditCard">
+<div class="step"><b>💳 Kredit Semua AI</b></div>
+<p class="small">Ini tampilan kredit dari semua AI yang disambungkan. <b>Angka resminya hanya ada di akun masing-masing AI</b> dan kuota gratisnya bisa berubah / reset berkala, jadi di sini Tuan isi sendiri sisa kreditnya sekali, nanti tersimpan di HP ini. Habis pakai 1 video, tap <b>Pakai 1</b> biar berkurang sendiri.</p>
+<p><span class="badge" id="kreditTotal">Total sisa: belum diisi</span> <span class="badge statusBelum" id="kreditRekom">Paling banyak: -</span></p>
+<div class="kreditGrid" id="kreditGrid"></div>
+<button class="btn2" onclick="resetSemuaKredit()">↺ Reset Semua Kredit</button>
+<p class="small">Catatan jujur: halaman ini tidak bisa membaca kredit akun Flow/Gemini/Grok/Hailuo/Kling otomatis (tidak ada akses login/API gratis yang aman). Cek angka aslinya di akun AI-nya, lalu isi di kartu ini.</p>
+</div>
 
 <div class="card">
 <div class="step"><b>1. Upload foto produk</b></div>
@@ -104,6 +119,55 @@ async function salin(id){try{await navigator.clipboard.writeText($(id).value);al
 function dengar(){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('naskah').value);u.lang='id-ID';u.rate=1.08;speechSynthesis.speak(u)}
 function unduhTxt(){const b=new Blob(['PROMPT VIDEO:\n'+$('prompt').value+'\n\nNASKAH SUARA:\n'+$('naskah').value],{type:'text/plain'});
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='prompt-video-produk.txt';a.click()}
+const AI_KREDIT=[
+ {id:'flow',nama:'Google Flow',url:'https://labs.google/fx/tools/flow',info:'Kredit gratis berkala untuk Veo. Jumlah & reset berubah — cek angka asli di akun Flow Tuan.'},
+ {id:'gemini',nama:'Gemini',url:'https://gemini.google.com/app',info:'Kuota generate video gratis terbatas per akun/periode. Cek sisa aslinya di aplikasi Gemini.'},
+ {id:'grok',nama:'Grok Imagine',url:'https://grok.com/imagine',info:'Kuota gambar/video gratis terbatas, bisa berubah. Cek sisa aslinya di akun Grok.'},
+ {id:'hailuo',nama:'Hailuo AI',url:'https://hailuoai.video/',info:'Kredit gratis berkala, jumlah bisa berubah. Cek angka asli di akun Hailuo.'},
+ {id:'kling',nama:'Kling AI',url:'https://klingai.com/',info:'Kredit gratis berkala, jumlah bisa berubah. Cek angka asli di akun Kling.'}
+];
+const KREDIT_KEY='toolsVideoProdukKreditV1';
+function bacaKredit(){try{return JSON.parse(localStorage.getItem(KREDIT_KEY))||{}}catch(e){return{}}}
+function simpanKredit(d){try{localStorage.setItem(KREDIT_KEY,JSON.stringify(d))}catch(e){}}
+function statusKredit(v){
+ if(v===null||v===undefined||v==='')return['Belum diisi','statusBelum'];
+ if(+v<=0)return['🔴 Habis','statusHabis'];
+ if(+v<=2)return['🟡 Menipis','statusTipis'];
+ return['🟢 Masih ada','statusAda'];
+}
+function renderKredit(){
+ const d=bacaKredit();let total=0,ada=false,best=null;
+ $('kreditGrid').innerHTML=AI_KREDIT.map(ai=>{
+  const rec=d[ai.id]||{};const v=(rec.sisa===undefined?null:rec.sisa);
+  const st=statusKredit(v);
+  if(v!==null&&v!==''){total+=Math.max(0,+v||0);ada=true;if(!best||+v>best.v)best={nama:ai.nama,v:+v}}
+  const upd=rec.updated?('Terakhir diubah: '+new Date(rec.updated).toLocaleString('id-ID')):'Belum pernah diisi';
+  return `<div class="kredit"><h3>${ai.nama}</h3><span class="badge ${st[1]}">${st[0]}</span>
+  <div class="sisa">${v===null||v===''?'—':v} <span class="satuan">kredit / video</span></div>
+  <p class="small">${ai.info}</p>
+  <label style="margin-top:8px">Sisa kredit Tuan</label>
+  <input type="number" min="0" step="1" inputmode="numeric" placeholder="Isi sisa" value="${v===null?'':v}" onchange="setKredit('${ai.id}',this.value)">
+  <div class="kbtns"><button class="btn2" onclick="ubahKredit('${ai.id}',-1)">− 1</button>
+  <button class="btn3" onclick="ubahKredit('${ai.id}',1)">+ 1</button>
+  <button class="btn2" onclick="setKredit('${ai.id}','')">↺ Reset</button></div>
+  <button onclick="ubahKredit('${ai.id}',-1)">🎬 Pakai 1 Video</button>
+  <a class="btn btn5" target="_blank" rel="noopener" href="${ai.url}">Buka ${ai.nama}</a>
+  <div class="updated">${upd} • tersimpan di HP ini</div></div>`;
+ }).join('');
+ $('kreditTotal').textContent=ada?('Total sisa semua AI: '+total+' kredit/video'):'Total sisa: belum diisi';
+ $('kreditRekom').textContent=best&&best.v>0?('Paling banyak: '+best.nama+' ('+best.v+')'):'Paling banyak: -';
+}
+function setKredit(id,val){
+ const d=bacaKredit();
+ if(val===''||val===null){delete d[id]}else{d[id]={sisa:Math.max(0,parseInt(val,10)||0),updated:Date.now()}}
+ simpanKredit(d);renderKredit();
+}
+function ubahKredit(id,delta){
+ const d=bacaKredit();const cur=d[id]&&d[id].sisa!==undefined?+d[id].sisa:0;
+ d[id]={sisa:Math.max(0,cur+delta),updated:Date.now()};simpanKredit(d);renderKredit();
+}
+function resetSemuaKredit(){if(confirm('Reset semua sisa kredit?')){simpanKredit({});renderKredit()}}
+renderKredit();
 function unduhFoto(){
  if(!imgEl){alert('Upload foto dulu');return}
  const c=document.createElement('canvas');c.width=720;c.height=1280;const x=c.getContext('2d');
