@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tools Video Produk ER</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#f8fafc}
+.wrap{max-width:760px;margin:auto;padding:16px 14px 40px}h1{font-size:26px;margin:8px 0 4px}.sub{color:#cbd5e1;margin:0 0 16px;line-height:1.45}
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin:14px 0}label{display:block;font-weight:700;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px}
+textarea{min-height:96px;line-height:1.45}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button,.btn{display:block;width:100%;text-align:center;padding:14px;border:0;border-radius:12px;background:#f97316;color:#fff;font-weight:800;font-size:16px;text-decoration:none;margin:10px 0;cursor:pointer}
+.btn2{background:#334155}.btn3{background:#0ea5e9}.btn4{background:#7c3aed}.btn5{background:#111827;border:1px solid #475569}
+#previewBox{display:none;margin-top:12px;text-align:center}#preview{width:min(320px,80vw);aspect-ratio:9/16;object-fit:cover;border-radius:16px;border:3px solid #f97316}
+.note{background:#172554;border:1px solid #2563eb;padding:12px;border-radius:12px;line-height:1.5;color:#dbeafe}.small{font-size:13px;color:#cbd5e1;line-height:1.5}
+.step{font-size:17px;line-height:1.55}.badge{display:inline-block;background:#14532d;color:#bbf7d0;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}
+</style></head><body><div class="wrap">
+<h1>🎬 Tools Video Produk ER</h1>
+<p class="sub">Tinggal upload foto produk. Resep tetap: <b>9:16, TANPA teks di video</b>, cuma suara bicara keunggulan produk Bahasa Indonesia.</p>
+<div class="note"><b>Jujur:</b> halaman ini tidak bisa generate video sendiri tanpa akun/API berbayar. Tugasnya menyiapkan foto 9:16 + prompt + naskah suara siap salin, lalu membuka Gemini / Flow / Grok / AI lain. Di sana Tuan login sendiri, upload foto, tempel prompt, generate. Kuota gratis tiap AI bisa berubah / habis.</div>
+
+<div class="card">
+<div class="step"><b>1. Upload foto produk</b></div>
+<label>Foto produk (contoh: alat motor)</label>
+<input id="foto" type="file" accept="image/*">
+<div id="previewBox"><img id="preview" alt="Pratinjau 9:16"><p class="small">Pratinjau potongan 9:16</p>
+<button class="btn3" onclick="unduhFoto()">⬇️ Download Foto 9:16 (720×1280)</button></div>
+
+<label>Nama produk</label>
+<input id="nama" placeholder="Contoh: Kunci Sok Set 46 Pcs" value="">
+<div class="row"><div><label>Kategori</label>
+<select id="kategori">
+<option value="alat motor">Alat Motor / Bengkel</option><option value="skincare">Skincare / Kecantikan</option>
+<option value="fashion">Fashion / Baju / Celana</option><option value="dapur">Dapur / Rumah</option>
+<option value="elektronik">Elektronik / Gadget</option><option value="umum">Umum / Lainnya</option></select></div>
+<div><label>Durasi video</label>
+<select id="durasi"><option>8 detik</option><option selected>10 detik</option><option>15 detik</option><option>30 detik</option></select></div></div>
+<div class="row"><div><label>Suara</label>
+<select id="suara"><option>perempuan Indonesia ceria, cepat, jelas</option><option>laki-laki Indonesia tegas, jelas</option><option>perempuan Indonesia lembut</option></select></div>
+<div><label>Gaya video</label>
+<select id="gaya"><option>produk berputar pelan, kamera mendekat, latar bengkel/toko terang bersih</option>
+<option>tangan memakai produk, close-up detail, latar terang bersih</option>
+<option>produk di meja, kamera keliling 360 derajat, cahaya studio</option></select></div></div>
+
+<label>Keunggulan produk (boleh kosong, nanti dibuatkan)</label>
+<textarea id="unggul" placeholder="Contoh: bahan baja kuat, tidak mudah dol, lengkap 46 pcs, praktis dibawa"></textarea>
+<button onclick="buat()">✨ Buat Prompt + Naskah Suara</button>
+</div>
+
+<div class="card" id="hasil" style="display:none">
+<div class="step"><b>2. Salin prompt ini</b> <span class="badge">9:16 • tanpa teks</span></div>
+<label>Prompt video (tempel di AI)</label><textarea id="prompt" style="min-height:190px"></textarea>
+<button class="btn3" onclick="salin('prompt')">📋 Salin Prompt</button>
+<label>Naskah suara (keunggulan saja)</label><textarea id="naskah"></textarea>
+<div class="row"><button class="btn2" onclick="salin('naskah')">📋 Salin Naskah</button>
+<button class="btn2" onclick="dengar()">🔊 Dengar Suara</button></div>
+<button class="btn2" onclick="unduhTxt()">⬇️ Download Prompt + Naskah (.txt)</button>
+
+<div class="step" style="margin-top:18px"><b>3. Buka AI, upload foto 9:16, tempel prompt</b></div>
+<p class="small">Urutan coba: Flow dulu (biasanya ada kredit gratis harian), lalu Gemini, Grok, Hailuo, Kling. Kalau diminta bayar/kartu, berhenti saja, coba AI berikutnya. Jangan bayar tanpa keputusan Tuan.</p>
+<a class="btn btn4" target="_blank" rel="noopener" href="https://labs.google/fx/tools/flow">🚀 Buka Google Flow</a>
+<a class="btn btn3" target="_blank" rel="noopener" href="https://gemini.google.com/app">🚀 Buka Gemini</a>
+<a class="btn btn5" target="_blank" rel="noopener" href="https://grok.com/imagine">🚀 Buka Grok Imagine</a>
+<a class="btn btn5" target="_blank" rel="noopener" href="https://hailuoai.video/">🚀 Buka Hailuo AI</a>
+<a class="btn btn5" target="_blank" rel="noopener" href="https://klingai.com/">🚀 Buka Kling AI</a>
+<p class="small">Di AI-nya pilih: <b>Image to Video / Frames / Ingredients</b> → upload foto → rasio <b>9:16 / Portrait</b> → tempel prompt → Generate → Download MP4.</p>
+</div>
+
+<div class="card"><b>Cara paling gampang ke Muse</b>
+<p class="small">Kalau tidak mau buka AI sendiri: kirim foto produknya ke chat Muse saja. Muse yang siapkan prompt/naskah dan coba buatkan videonya dari AI yang tersedia. Tools ini cadangan kalau Tuan mau buat sendiri dari HP.</p></div>
+</div>
+<script>
+let imgData=null,imgEl=null;
+const $=id=>document.getElementById(id);
+$('foto').addEventListener('change',e=>{
+ const f=e.target.files[0]; if(!f)return;
+ const r=new FileReader(); r.onload=()=>{imgData=r.result;$('preview').src=imgData;$('previewBox').style.display='block';
+  imgEl=new Image(); imgEl.src=imgData;
+  if(!$('nama').value) $('nama').value=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');
+ }; r.readAsDataURL(f);
+});
+const template={
+ 'alat motor':'bahan kuat dan awet, presisi jadi tidak mudah dol, praktis untuk servis motor di rumah maupun bengkel, genggaman nyaman dan mudah dibawa',
+ 'skincare':'tekstur ringan dan cepat meresap, membantu kulit terasa lebih lembap dan cerah, nyaman dipakai setiap hari, kemasan praktis dibawa',
+ 'fashion':'bahan adem dan nyaman dipakai seharian, jahitan rapi, model kekinian dan mudah dipadukan, tidak mudah kusut',
+ 'dapur':'praktis dan menghemat waktu, bahan kuat mudah dibersihkan, desain ringkas tidak makan tempat, cocok dipakai setiap hari',
+ 'elektronik':'fitur lengkap dan mudah digunakan, baterai awet, desain ringkas modern, kualitas suara/gambar jernih untuk kebutuhan harian',
+ 'umum':'kualitas bagus dan awet, praktis dipakai setiap hari, desain menarik, harga sepadan dengan manfaatnya'};
+function buat(){
+ const nama=$('nama').value.trim()||'produk ini';
+ const unggul=$('unggul').value.trim()||template[$('kategori').value];
+ const dur=$('durasi').value, suara=$('suara').value, gaya=$('gaya').value;
+ const naskah=`Ini dia ${nama}! Keunggulannya: ${unggul}. Praktis, berkualitas, dan wajib punya. Yuk, langsung order sekarang sebelum kehabisan!`;
+ $('naskah').value=naskah;
+ $('prompt').value=
+`Buat video produk vertikal 9:16 durasi ${dur} dari foto produk yang saya upload (${nama}). `+
+`Produk harus sama persis dengan foto, jangan ubah bentuk, warna, dan mereknya. Gerakan: ${gaya}. `+
+`Kamera stabil, pencahayaan terang, kualitas HD, realistis seperti iklan TikTok Shop. `+
+`TIDAK ADA teks, tulisan, subtitle, caption, watermark, logo tambahan, atau harga di dalam video. `+
+`Audio hanya voiceover ${suara} yang bicara Bahasa Indonesia persis naskah ini, tanpa musik keras yang menutupi suara: "${naskah}"`;
+ $('hasil').style.display='block';
+ $('hasil').scrollIntoView({behavior:'smooth'});
+}
+async function salin(id){try{await navigator.clipboard.writeText($(id).value);alert('Sudah tersalin ✅')}catch(e){$(id).select();document.execCommand('copy');alert('Sudah tersalin ✅')}}
+function dengar(){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('naskah').value);u.lang='id-ID';u.rate=1.08;speechSynthesis.speak(u)}
+function unduhTxt(){const b=new Blob(['PROMPT VIDEO:\n'+$('prompt').value+'\n\nNASKAH SUARA:\n'+$('naskah').value],{type:'text/plain'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='prompt-video-produk.txt';a.click()}
+function unduhFoto(){
+ if(!imgEl){alert('Upload foto dulu');return}
+ const c=document.createElement('canvas');c.width=720;c.height=1280;const x=c.getContext('2d');
+ const s=Math.max(720/imgEl.naturalWidth,1280/imgEl.naturalHeight);
+ const w=imgEl.naturalWidth*s,h=imgEl.naturalHeight*s;
+ x.drawImage(imgEl,(720-w)/2,(1280-h)/2,w,h);
+ const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='foto-produk-9x16.jpg';a.click();
+}
+</script></body></html>
